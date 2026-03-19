@@ -1,0 +1,796 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Check, Loader2, AlertCircle, PlayCircle, Star, Smartphone, MessageCircle, Layout, ArrowRight, Menu, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+
+// --- Types & Data ---
+
+interface Plan {
+  id: string;
+  name: string;
+  description: string;
+  setupFee: number;
+  monthlyFee: number;
+  features: string[];
+  recommended?: boolean;
+  subscriptionLink?: string; // Enlace directo de suscripción de Mercado Pago
+}
+
+const plans: Plan[] = [
+  {
+    id: 'basico',
+    name: 'Base',
+    description: 'El plan de entrada para negocios que aún no existen en el mundo digital.',
+    setupFee: 99,
+    monthlyFee: 29,
+    subscriptionLink: 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_plan_id=4bc9f2002df4465dab5322a3caee8460',
+    features: [
+      'Landing Page (3 secciones)',
+      'Diseño Mobile-First',
+      'Botón flotante de WhatsApp',
+      'Hosting y Certificado SSL',
+      '1 actualización mensual',
+    ],
+  },
+  {
+    id: 'profesional',
+    name: 'Platino',
+    description: 'Diseñado para negocios que quieren usar la web activamente para captar clientes.',
+    setupFee: 149,
+    monthlyFee: 49,
+    recommended: true,
+    subscriptionLink: 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_plan_id=4bc9f2002df4465dab5322a3caee8460',
+    features: [
+      'Todo lo del Plan Básico',
+      'Landing Page extendida (5 secciones)',
+      'Textos persuasivos (Copywriting)',
+      'Enlace a Google Mi Negocio',
+      '3 actualizaciones mensuales',
+      'Reporte trimestral de visitas',
+    ],
+  },
+  {
+    id: 'premium',
+    name: 'Premium',
+    description: 'Para negocios establecidos que quieren delegar el 100% de su presencia web.',
+    setupFee: 249,
+    monthlyFee: 89,
+    subscriptionLink: 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_plan_id=4bc9f2002df4465dab5322a3caee8460',
+    features: [
+      'Todo lo del Plan Profesional',
+      'Secciones ilimitadas',
+      'Dominio personalizado incluido',
+      'Actualizaciones ilimitadas',
+      'Píxel de Meta y Google Analytics',
+      'Soporte prioritario por WhatsApp',
+    ],
+  },
+];
+
+const testimonials = [
+  {
+    name: "Carlos Rodríguez",
+    business: "Pizzería La Nonna",
+    text: "Desde que Sincro nos hizo la landing page, los pedidos por WhatsApp aumentaron un 40%. La gente ve el menú en su celular y nos escribe directo. Una inversión que se pagó sola el primer mes.",
+    rating: 5
+  },
+  {
+    name: "Ana Martínez",
+    business: "Salón de Belleza Ana",
+    text: "No tenía idea de cómo hacer una página web y no quería gastar miles de dólares. El modelo de suscripción de Sincro me salvó. La página es hermosa, moderna y me trajo muchas clientas nuevas.",
+    rating: 5
+  },
+  {
+    name: "Taller Mecánico Hermanos",
+    business: "Servicio Automotriz",
+    text: "Excelente servicio. Cuando queremos lanzar una promoción de cambio de aceite, les avisamos y actualizan la página rapidísimo. Nos quitó un gran dolor de cabeza.",
+    rating: 5
+  }
+];
+
+const gallery = [
+  { url: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&q=80&w=800", title: "Restaurantes" },
+  { url: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&q=80&w=800", title: "Peluquerías y Barberías" },
+  { url: "https://images.unsplash.com/photo-1613214149922-f1809c99b414?auto=format&fit=crop&q=80&w=800", title: "Talleres y Servicios" },
+  { url: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&q=80&w=800", title: "Gimnasios" },
+];
+
+// --- Components ---
+
+const TypewriterText = ({ text, delay = 0, className = "" }: { text: string, delay?: number, className?: string }) => {
+  const container = {
+    hidden: { opacity: 0 },
+    visible: (i = 1) => ({
+      opacity: 1,
+      transition: { staggerChildren: 0.03, delayChildren: delay },
+    }),
+  };
+
+  const child = {
+    visible: {
+      opacity: 1,
+      display: "inline",
+    },
+    hidden: {
+      opacity: 0,
+      display: "none",
+    },
+  };
+
+  return (
+    <motion.span
+      className={className}
+      variants={container}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: "-50px" }}
+    >
+      {text.split("").map((char, index) => (
+        <motion.span key={index} variants={child}>
+          {char}
+        </motion.span>
+      ))}
+    </motion.span>
+  );
+};
+
+const Logo = () => (
+  <div className="flex items-center gap-3">
+    {/* Sincro Icon (Stylized S with arrows matching the uploaded logo) */}
+    <div className="relative w-12 h-12 flex items-center justify-center">
+      <svg viewBox="0 0 100 100" className="w-full h-full text-[#00d2d3]" fill="currentColor">
+        {/* Top/Right Arrow Segment */}
+        <path d="M 75 20 L 30 20 L 15 45 L 50 45 L 50 35 L 85 50 L 50 65 L 50 55 L 25 55 L 40 30 L 75 30 Z" />
+        {/* Bottom/Left Arrow Segment */}
+        <path d="M 25 80 L 70 80 L 85 55 L 50 55 L 50 65 L 15 50 L 50 35 L 50 45 L 75 45 L 60 70 L 25 70 Z" />
+      </svg>
+    </div>
+    <div className="flex flex-col justify-center">
+      <span className="text-3xl font-black tracking-wide text-[#17324f] leading-none" style={{ fontFamily: 'Montserrat, sans-serif' }}>SINCRO</span>
+      <span className="text-[0.65rem] font-semibold tracking-[0.2em] text-[#17324f] leading-none mt-1.5">WEB COMO SERVICIO</span>
+    </div>
+  </div>
+);
+
+export default function App() {
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
+
+  useEffect(() => {
+    // Buscar el código de referido en la URL (ej: ?ref=juanperez)
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('ref') || params.get('afiliado');
+    
+    if (ref) {
+      setReferralCode(ref);
+      localStorage.setItem('sincro_referral', ref);
+    } else {
+      // Si no hay en la URL, buscar en localStorage
+      const storedRef = localStorage.getItem('sincro_referral');
+      if (storedRef) {
+        setReferralCode(storedRef);
+      }
+    }
+  }, []);
+
+  const getWhatsAppLink = (baseText: string) => {
+    const text = referralCode ? `${baseText} (Referido por: ${referralCode})` : baseText;
+    return `https://wa.me/5492234543449?text=${encodeURIComponent(text)}`;
+  };
+
+  const handlePayment = (plan: Plan) => {
+    setSelectedPlan(plan);
+  };
+
+  const confirmPayment = async () => {
+    if (!selectedPlan) return;
+    
+    // Si el plan tiene un enlace de suscripción directo, redirigimos ahí
+    if (selectedPlan.subscriptionLink) {
+      window.open(selectedPlan.subscriptionLink, '_blank');
+      setSelectedPlan(null);
+      return;
+    }
+
+    setLoadingPlan(selectedPlan.id);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/create-preference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: selectedPlan.name,
+          setupFee: selectedPlan.setupFee,
+          monthlyFee: selectedPlan.monthlyFee,
+          referralCode: referralCode // Enviamos el código al backend
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Error al procesar el pago');
+      }
+
+      window.location.href = data.init_point;
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoadingPlan(null);
+      setSelectedPlan(null);
+    }
+  };
+
+  const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    e.preventDefault();
+    setIsMenuOpen(false);
+    
+    // Usamos un pequeño timeout para que el menú móvil se cierre antes de scrollear
+    setTimeout(() => {
+      const element = document.getElementById(id);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' });
+        window.history.pushState(null, '', `#${id}`);
+      }
+    }, 10);
+  };
+
+  return (
+    <div className="min-h-screen bg-white font-sans text-slate-900 selection:bg-cyan-200 selection:text-slate-900">
+      
+      {/* --- Navbar --- */}
+      <nav className="sticky top-0 left-0 right-0 bg-white/90 backdrop-blur-md z-50 border-b border-slate-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-20">
+            <div className="flex-shrink-0 cursor-pointer" onClick={() => window.scrollTo(0,0)}>
+              <Logo />
+            </div>
+            
+            {/* Desktop Menu */}
+            <div className="hidden md:flex items-center gap-8">
+              <a href="#servicios" onClick={(e) => scrollToSection(e, 'servicios')} className="text-sm font-medium text-slate-600 hover:text-cyan-500 transition-colors">Servicios</a>
+              <a href="#galeria" onClick={(e) => scrollToSection(e, 'galeria')} className="text-sm font-medium text-slate-600 hover:text-cyan-500 transition-colors">Portafolio</a>
+              <a href="#testimonios" onClick={(e) => scrollToSection(e, 'testimonios')} className="text-sm font-medium text-slate-600 hover:text-cyan-500 transition-colors">Testimonios</a>
+              <a href="#precios" onClick={(e) => scrollToSection(e, 'precios')} className="bg-slate-900 text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-cyan-500 transition-colors">
+                Ver Planes
+              </a>
+            </div>
+
+            {/* Mobile Menu Button */}
+            <div className="md:hidden flex items-center">
+              <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="text-slate-900 p-2">
+                {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Menu */}
+        <AnimatePresence>
+          {isMenuOpen && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="md:hidden bg-white border-b border-slate-100 overflow-hidden"
+            >
+              <div className="px-4 pt-2 pb-6 space-y-4 flex flex-col">
+                <a href="#servicios" onClick={(e) => scrollToSection(e, 'servicios')} className="text-left text-base font-medium text-slate-600 py-2">Servicios</a>
+                <a href="#galeria" onClick={(e) => scrollToSection(e, 'galeria')} className="text-left text-base font-medium text-slate-600 py-2">Portafolio</a>
+                <a href="#testimonios" onClick={(e) => scrollToSection(e, 'testimonios')} className="text-left text-base font-medium text-slate-600 py-2">Testimonios</a>
+                <a href="#precios" onClick={(e) => scrollToSection(e, 'precios')} className="bg-cyan-500 text-white px-5 py-3 rounded-xl text-base font-semibold text-center mt-4 block">
+                  Ver Planes
+                </a>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </nav>
+
+      {/* --- Hero Section --- */}
+      <section className="pt-32 pb-20 lg:pt-48 lg:pb-32 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div className="grid lg:grid-cols-2 gap-12 lg:gap-8 items-center">
+          <motion.div 
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5 }}
+            className="max-w-2xl"
+          >
+            <h1 className="text-5xl lg:text-6xl font-extrabold font-display text-slate-900 tracking-tight leading-[1.1] mb-6">
+              Tu negocio local, <br/>
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-600">
+                vendiendo 24/7.
+              </span>
+            </h1>
+            <p className="text-lg text-slate-600 mb-8 leading-relaxed">
+              Diseñamos Landing Pages de alta conversión para restaurantes, talleres y tiendas. Sin costos altísimos de desarrollo: paga una suscripción mensual y nosotros nos encargamos de que tu WhatsApp no deje de sonar.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <a href="#precios" onClick={(e) => scrollToSection(e, 'precios')} className="bg-slate-900 text-white px-8 py-4 rounded-full text-lg font-semibold hover:bg-cyan-500 transition-all flex items-center justify-center gap-2 group">
+                Elegir mi plan
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </a>
+              <a href="#video" onClick={(e) => scrollToSection(e, 'video')} className="bg-white text-slate-900 border-2 border-slate-200 px-8 py-4 rounded-full text-lg font-semibold hover:border-cyan-500 hover:text-cyan-500 transition-all flex items-center justify-center gap-2">
+                <PlayCircle className="w-5 h-5" />
+                Ver cómo funciona
+              </a>
+            </div>
+          </motion.div>
+
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+            className="relative"
+          >
+            <div className="absolute inset-0 bg-gradient-to-tr from-cyan-200 to-blue-100 rounded-[2.5rem] transform rotate-3 scale-105 -z-10"></div>
+            <img 
+              src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=1000" 
+              alt="Dashboard and Landing Page" 
+              className="rounded-[2rem] shadow-2xl border-4 border-white object-cover aspect-[4/3]"
+              referrerPolicy="no-referrer"
+            />
+            
+            {/* Floating Badge */}
+            <a 
+              href={getWhatsAppLink("Hola me interesa")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="absolute -bottom-6 -left-6 bg-white p-4 rounded-2xl shadow-xl flex items-center gap-4 animate-bounce hover:scale-105 transition-transform cursor-pointer" 
+              style={{ animationDuration: '3s' }}
+            >
+              <div className="bg-green-100 p-3 rounded-full">
+                <MessageCircle className="w-6 h-6 text-green-600" />
+              </div>
+              <div>
+                <p className="text-xs text-slate-500 font-medium">Nuevo mensaje</p>
+                <p className="text-sm font-bold text-slate-900">"Hola me interesa"</p>
+              </div>
+            </a>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* --- Video Section --- */}
+      <section id="video" className="py-20 bg-slate-900 text-white overflow-hidden scroll-mt-20">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.6 }}
+          >
+            <h2 className="text-3xl md:text-4xl font-bold font-display mb-6">¿Por qué necesitas una Landing Page?</h2>
+            <p className="text-slate-400 mb-12 max-w-2xl mx-auto">Descubre cómo transformamos visitantes curiosos en clientes reales para tu negocio físico en menos de 2 minutos.</p>
+          </motion.div>
+          
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95, y: 40 }}
+            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
+            className="relative rounded-3xl overflow-hidden aspect-video bg-slate-800 border border-slate-700 shadow-2xl"
+          >
+            <video
+              src="https://assets.mixkit.co/videos/preview/mixkit-hands-typing-on-a-laptop-keyboard-4175-large.mp4"
+              className="w-full h-full object-cover opacity-50"
+              autoPlay
+              muted
+              loop
+              playsInline
+            />
+
+            {/* Overlay Explicativo Animado */}
+            <div className="absolute inset-0 flex items-end p-6 md:p-10 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent pointer-events-none overflow-hidden">
+              <motion.div 
+                initial={{ y: 100, opacity: 0 }}
+                whileInView={{ y: 0, opacity: 1 }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                viewport={{ once: true }}
+                className="max-w-3xl mx-auto text-left w-full"
+              >
+                <h3 className="text-2xl md:text-3xl font-bold font-display text-white mb-4">
+                  <TypewriterText text="3 Razones para tener tu web hoy:" delay={0.5} />
+                </h3>
+                <ul className="space-y-3">
+                  <motion.li 
+                    initial={{ x: -20, opacity: 0 }}
+                    whileInView={{ x: 0, opacity: 1 }}
+                    transition={{ delay: 0.3, duration: 0.5 }}
+                    viewport={{ once: true }}
+                    className="flex items-center gap-3 text-slate-200"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0">
+                      <Check className="w-4 h-4 text-cyan-400" />
+                    </div>
+                    <span className="text-sm md:text-base">
+                      <strong className="text-white"><TypewriterText text="Visibilidad 24/7:" delay={1.5} /></strong> <TypewriterText text="Tu negocio nunca cierra en internet." delay={2.0} />
+                    </span>
+                  </motion.li>
+                  <motion.li 
+                    initial={{ x: -20, opacity: 0 }}
+                    whileInView={{ x: 0, opacity: 1 }}
+                    transition={{ delay: 0.5, duration: 0.5 }}
+                    viewport={{ once: true }}
+                    className="flex items-center gap-3 text-slate-200"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0">
+                      <Check className="w-4 h-4 text-cyan-400" />
+                    </div>
+                    <span className="text-sm md:text-base">
+                      <strong className="text-white"><TypewriterText text="Credibilidad Instantánea:" delay={3.2} /></strong> <TypewriterText text="El 84% de los clientes confía más en un negocio con web." delay={4.0} />
+                    </span>
+                  </motion.li>
+                  <motion.li 
+                    initial={{ x: -20, opacity: 0 }}
+                    whileInView={{ x: 0, opacity: 1 }}
+                    transition={{ delay: 0.7, duration: 0.5 }}
+                    viewport={{ once: true }}
+                    className="flex items-center gap-3 text-slate-200"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-cyan-500/20 flex items-center justify-center flex-shrink-0">
+                      <Check className="w-4 h-4 text-cyan-400" />
+                    </div>
+                    <span className="text-sm md:text-base">
+                      <strong className="text-white"><TypewriterText text="Ventas Automáticas:" delay={5.8} /></strong> <TypewriterText text="Convierte visitantes en clientes por WhatsApp sin esfuerzo." delay={6.5} />
+                    </span>
+                  </motion.li>
+                </ul>
+              </motion.div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* --- Features Section --- */}
+      <section id="servicios" className="py-24 bg-white scroll-mt-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div 
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.6 }}
+            className="text-center mb-16"
+          >
+            <h2 className="text-3xl md:text-4xl font-bold font-display text-slate-900 mb-4">Diseñadas para Convertir</h2>
+            <p className="text-lg text-slate-600">No hacemos páginas web de adorno. Hacemos herramientas de venta.</p>
+          </motion.div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            <motion.div 
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-100px" }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="bg-slate-50 p-8 rounded-3xl border border-slate-100 hover:border-cyan-200 transition-colors"
+            >
+              <div className="w-14 h-14 bg-cyan-100 rounded-2xl flex items-center justify-center mb-6">
+                <Layout className="w-7 h-7 text-cyan-600" />
+              </div>
+              <h3 className="text-xl font-bold font-display text-slate-900 mb-3">Minimalista y Moderno</h3>
+              <p className="text-slate-600">Diseños limpios, coloridos y profesionales que transmiten confianza inmediata a tus clientes locales.</p>
+            </motion.div>
+            <motion.div 
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-100px" }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="bg-slate-50 p-8 rounded-3xl border border-slate-100 hover:border-cyan-200 transition-colors"
+            >
+              <div className="w-14 h-14 bg-cyan-100 rounded-2xl flex items-center justify-center mb-6">
+                <Smartphone className="w-7 h-7 text-cyan-600" />
+              </div>
+              <h3 className="text-xl font-bold font-display text-slate-900 mb-3">100% Mobile-First</h3>
+              <p className="text-slate-600">El 80% de tus clientes te buscará desde su celular. Tu web se verá y funcionará perfecto en cualquier pantalla.</p>
+            </motion.div>
+            <motion.div 
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-100px" }}
+              transition={{ duration: 0.5, delay: 0.3 }}
+              className="bg-slate-50 p-8 rounded-3xl border border-slate-100 hover:border-cyan-200 transition-colors"
+            >
+              <div className="w-14 h-14 bg-cyan-100 rounded-2xl flex items-center justify-center mb-6">
+                <MessageCircle className="w-7 h-7 text-cyan-600" />
+              </div>
+              <h3 className="text-xl font-bold font-display text-slate-900 mb-3">WhatsApp Directo</h3>
+              <p className="text-slate-600">Botones flotantes estratégicos para que con un solo toque el cliente esté chateando contigo para reservar o comprar.</p>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- Gallery Section --- */}
+      <section id="galeria" className="py-24 bg-slate-50 scroll-mt-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div 
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.6 }}
+            className="flex flex-col md:flex-row justify-between items-end mb-12 gap-6"
+          >
+            <div>
+              <h2 className="text-3xl md:text-4xl font-bold font-display text-slate-900 mb-4">Nuestro Portafolio</h2>
+              <p className="text-lg text-slate-600">Ejemplos de negocios que ya están vendiendo más.</p>
+            </div>
+            <a 
+              href={getWhatsAppLink("Hola Sincro, me interesa conocer más sobre los planes de páginas web.")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-cyan-600 font-semibold hover:text-cyan-700 flex items-center gap-2"
+            >
+              Quiero una web así <ArrowRight className="w-4 h-4" />
+            </a>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {gallery.map((item, i) => (
+              <motion.div 
+                key={i} 
+                initial={{ opacity: 0, scale: 0.95 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.5, delay: i * 0.1 }}
+                className="group relative rounded-3xl overflow-hidden aspect-[4/3] bg-slate-200"
+              >
+                <img 
+                  src={item.url} 
+                  alt={item.title} 
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  referrerPolicy="no-referrer"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent opacity-80"></div>
+                <div className="absolute bottom-0 left-0 p-8">
+                  <h3 className="text-2xl font-bold font-display text-white mb-2">{item.title}</h3>
+                  <p className="text-cyan-300 font-medium">Ver ejemplo</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- Testimonials Section --- */}
+      <section id="testimonios" className="py-24 bg-white scroll-mt-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div 
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.6 }}
+            className="text-center mb-16"
+          >
+            <h2 className="text-3xl md:text-4xl font-bold font-display text-slate-900 mb-4">Casos de Éxito</h2>
+            <p className="text-lg text-slate-600">No lo decimos nosotros, lo dicen los dueños de negocios.</p>
+          </motion.div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {testimonials.map((testimonial, i) => (
+              <motion.div 
+                key={i} 
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.5, delay: i * 0.1 }}
+                className="bg-slate-50 p-8 rounded-3xl border border-slate-100"
+              >
+                <div className="flex gap-1 mb-6">
+                  {[...Array(testimonial.rating)].map((_, j) => (
+                    <Star key={j} className="w-5 h-5 fill-cyan-400 text-cyan-400" />
+                  ))}
+                </div>
+                <p className="text-slate-700 mb-8 italic">"{testimonial.text}"</p>
+                <div>
+                  <p className="font-bold text-slate-900">{testimonial.name}</p>
+                  <p className="text-sm text-cyan-600 font-medium">{testimonial.business}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- Pricing Section --- */}
+      <section id="precios" className="py-24 bg-slate-900 scroll-mt-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div 
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.6 }}
+            className="text-center max-w-3xl mx-auto mb-16"
+          >
+            <h2 className="text-3xl md:text-4xl font-extrabold font-display text-white mb-4">
+              Planes Transparentes
+            </h2>
+            <p className="text-lg text-slate-400">
+              Elige el plan perfecto para tu negocio local. Sin costos ocultos, solo resultados. Suscripción anual con pago mensual.
+            </p>
+          </motion.div>
+
+          {error && (
+            <motion.div 
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="max-w-3xl mx-auto mb-8 p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-start gap-3 text-red-200"
+            >
+              <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5 text-red-400" />
+              <div>
+                <h3 className="font-semibold text-red-400">Error de Configuración</h3>
+                <p className="text-sm mt-1">{error}</p>
+              </div>
+            </motion.div>
+          )}
+
+          <div className="flex overflow-x-auto pb-8 -mx-4 px-4 sm:mx-0 sm:px-0 md:grid md:grid-cols-3 gap-6 md:gap-8 items-start snap-x snap-mandatory hide-scrollbar">
+            {plans.map((plan, index) => (
+              <motion.div
+                key={plan.id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.1 }}
+                className={`relative flex-shrink-0 w-[85vw] sm:w-[320px] md:w-auto snap-center flex flex-col p-8 rounded-3xl bg-white shadow-xl transition-all duration-300 hover:-translate-y-3 hover:shadow-2xl hover:ring-4 hover:ring-cyan-500 cursor-pointer group ${
+                  plan.recommended ? 'ring-4 ring-cyan-500 md:scale-105 z-10' : 'ring-1 ring-slate-200 mt-4 md:mt-0'
+                }`}
+              >
+                {plan.recommended && (
+                  <div className="absolute -top-5 left-0 right-0 mx-auto w-40 rounded-full bg-cyan-500 px-3 py-1.5 text-xs font-bold text-white text-center uppercase tracking-wider shadow-lg">
+                    Más Recomendado
+                  </div>
+                )}
+
+                <div className="mb-6">
+                  <h3 className="text-2xl font-bold font-display text-slate-900">{plan.name}</h3>
+                  <p className="mt-2 text-sm text-slate-500 min-h-[40px]">{plan.description}</p>
+                </div>
+
+                <div className="mb-6 flex items-baseline text-slate-900">
+                  <span className="text-4xl font-extrabold tracking-tight">${plan.setupFee}</span>
+                  <span className="ml-1 text-sm font-medium text-slate-500">Alta</span>
+                </div>
+                
+                <div className="mb-8 flex items-baseline text-slate-900 pb-8 border-b border-slate-100">
+                  <span className="text-2xl font-bold tracking-tight">${plan.monthlyFee}</span>
+                  <span className="ml-1 text-sm font-medium text-slate-500">/mes (12 meses)</span>
+                </div>
+
+                <ul className="mb-8 space-y-4 flex-1">
+                  {plan.features.map((feature, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                      <Check className="h-5 w-5 text-cyan-500 flex-shrink-0" />
+                      <span className="text-sm text-slate-700 font-medium">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  onClick={() => handlePayment(plan)}
+                  disabled={loadingPlan !== null}
+                  className={`w-full rounded-xl px-4 py-4 text-center text-sm font-bold transition-all duration-300 flex justify-center items-center gap-2 ${
+                    plan.recommended
+                      ? 'bg-slate-900 text-white group-hover:bg-cyan-500 shadow-md group-hover:shadow-lg'
+                      : 'bg-cyan-50 text-cyan-700 group-hover:bg-cyan-500 group-hover:text-white'
+                  } disabled:opacity-70 disabled:cursor-not-allowed`}
+                >
+                  {loadingPlan === plan.id ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Procesando...
+                    </>
+                  ) : (
+                    'Pagar con Mercado Pago'
+                  )}
+                </button>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- Footer --- */}
+      <footer className="bg-slate-950 py-12 border-t border-slate-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
+          <div className="flex items-center gap-3 grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-all">
+            <div className="w-8 h-8">
+              <svg viewBox="0 0 100 100" className="w-full h-full text-[#00d2d3]" fill="currentColor">
+                {/* Top/Right Arrow Segment */}
+                <path d="M 75 20 L 30 20 L 15 45 L 50 45 L 50 35 L 85 50 L 50 65 L 50 55 L 25 55 L 40 30 L 75 30 Z" />
+                {/* Bottom/Left Arrow Segment */}
+                <path d="M 25 80 L 70 80 L 85 55 L 50 55 L 50 65 L 15 50 L 50 35 L 50 45 L 75 45 L 60 70 L 25 70 Z" />
+              </svg>
+            </div>
+            <span className="text-xl font-black font-display tracking-wide text-white">SINCRO</span>
+          </div>
+          <p className="text-slate-500 text-sm">
+            © {new Date().getFullYear()} Sincro - Web como Servicio. Todos los derechos reservados.
+          </p>
+        </div>
+      </footer>
+
+      {/* --- Floating WhatsApp Button --- */}
+      <a
+        href={getWhatsAppLink("Hola Sincro, me interesa conocer más sobre los planes de páginas web.")}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="fixed bottom-6 right-6 z-50 bg-[#25D366] text-white p-4 rounded-full shadow-lg hover:scale-110 hover:shadow-xl transition-all duration-300 group flex items-center justify-center"
+        aria-label="Chat on WhatsApp"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          className="w-8 h-8"
+        >
+          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+        </svg>
+        {/* Notification dot */}
+        <span className="absolute top-0 right-0 flex h-3 w-3">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500 border-2 border-white"></span>
+        </span>
+      </a>
+
+      {/* Payment Confirmation Modal */}
+      {selectedPlan && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl relative"
+          >
+            <button 
+              onClick={() => setSelectedPlan(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors"
+            >
+              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            
+            <h3 className="text-2xl font-bold font-display text-slate-900 mb-2">
+              Confirma tu pago
+            </h3>
+            <p className="text-slate-500 mb-6">
+              Estás a punto de suscribirte al plan <strong className="text-slate-900">{selectedPlan.name}</strong>.
+            </p>
+            
+            <div className="bg-slate-50 rounded-2xl p-6 mb-8 border border-slate-100">
+              <div className="flex justify-between items-center mb-3">
+                <span className="text-slate-600">Costo de Alta</span>
+                <span className="font-semibold text-slate-900">${selectedPlan.setupFee}</span>
+              </div>
+              <div className="flex justify-between items-center mb-4 pb-4 border-b border-slate-200">
+                <span className="text-slate-600">Primer Mes</span>
+                <span className="font-semibold text-slate-900">${selectedPlan.monthlyFee}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="font-bold text-slate-900">Total a pagar hoy</span>
+                <span className="text-2xl font-extrabold text-cyan-600">${selectedPlan.setupFee + selectedPlan.monthlyFee}</span>
+              </div>
+            </div>
+
+            <button
+              onClick={confirmPayment}
+              disabled={loadingPlan !== null}
+              className="w-full bg-[#009EE3] hover:bg-[#008ACA] text-white rounded-xl px-4 py-4 text-center text-sm font-bold transition-all duration-300 flex justify-center items-center gap-2 shadow-md hover:shadow-lg disabled:opacity-70 disabled:cursor-not-allowed"
+            >
+              {loadingPlan === selectedPlan.id ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Procesando...
+                </>
+              ) : (
+                'Ir a Mercado Pago'
+              )}
+            </button>
+          </motion.div>
+        </div>
+      )}
+
+    </div>
+  );
+}
